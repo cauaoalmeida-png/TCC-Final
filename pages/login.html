@@ -137,16 +137,22 @@
     document.getElementById('sessionInfo').style.display = 'block';
     document.getElementById('sessionInfo').textContent = `Sessão ativa: ${sess.nome} (${cargoLabel(sess.cargo)})`;
 
+    // Redireciona para a página que a pessoa tentou acessar antes do login.
+    // (ft_next_url é setado no rbac.js quando não há sessão).
+    let next = null;
+    try { next = sessionStorage.getItem('ft_next_url'); } catch (e) {}
+    try { sessionStorage.removeItem('ft_next_url'); } catch (e) {}
+
+    if (next) {
+      window.location.href = next;
+      return;
+    }
+
     redirecionar('../pages/painel.html');
   }
 
-  // Cria usuários demo no localStorage, para você testar (opcional)
-  function irParaRegistro() {
-    // Se já tem usuários, não sobrescreve.
-    if (temUsuarios()) {
-      if (confirm('Já existem usuários cadastrados. Deseja ir ao login mesmo assim?')) redirecionar('../pages/login.html');
-      return;
-    }
+
+  {
 
     registrarUsuario('operador', '123', 'operador');
     registrarUsuario('gerente', '123', 'gerente');

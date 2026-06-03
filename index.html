@@ -3,140 +3,92 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>FactoryTrack — Monitoramento Industrial</title>
+  <title>Login - FactoryTrack</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/header.css">
-  <link rel="stylesheet" href="css/home.css">
-  <link rel="stylesheet" href="css/footer.css">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/header.css">
+  <link rel="stylesheet" href="../css/footer.css">
+  <style>
+    .login-page {
+      display: flex;
+      justify-content: center;
+      padding: 3rem 1rem;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 460px;
+      background: white;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 2rem;
+      border: 1.5px solid var(--border);
+    }
+    .login-card h1 {
+      font-family: 'Rajdhani', sans-serif;
+      color: var(--primary);
+      font-size: 2rem;
+      margin-bottom: 0.4rem;
+    }
+    .login-card p { color: var(--text-muted); margin-bottom: 1.5rem; }
+    .login-actions { display:flex; gap:0.8rem; flex-wrap:wrap; margin-top:1rem; }
+    .error {
+      display:none;
+      margin-top: 1rem;
+      padding: 0.8rem 1rem;
+      border-radius: 8px;
+      background: #fee2e2;
+      color: #dc2626;
+      font-size: 0.9rem;
+      border: 1.5px solid #fecaca;
+    }
+    .user-badge {
+      margin-top: 1rem;
+      padding: 0.6rem 0.8rem;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      background: #f8fafc;
+      font-size:0.9rem;
+      color: var(--text-muted);
+    }
+  </style>
 </head>
 <body>
 
 <header class="header">
   <div class="container">
     <div class="logo">
-      <a href="index.html">
-        <i class="fas fa-industry"></i>
-        <span>FactoryTrack</span>
-      </a>
+      <a href="Inicio.html"><i class="fas fa-industry"></i><span>FactoryTrack</span></a>
     </div>
-    <nav class="nav">
-      <ul class="nav-list">
-        <li><a href="index.html" class="nav-link active">Início</a></li>
-        <li><a href="pages/painel.html" class="nav-link">Painel de Status</a></li>
-        <li><a href="pages/checklist.html" class="nav-link">Checklist</a></li>
-        <li><a href="pages/historico.html" class="nav-link">Histórico</a></li>
-        <li><a href="pages/estoque.html" class="nav-link">Estoque</a></li>
-        <li><a href="pages/cadastros.html" class="nav-link">Cadastros</a></li>
-      </ul>
-    </nav>
-    <button class="menu-toggle" id="menuToggle">
-      <span></span><span></span><span></span>
-    </button>
+    <button class="menu-toggle" id="menuToggle"><span></span><span></span><span></span></button>
   </div>
 </header>
 
-<main>
+<main class="login-page">
+  <div class="login-card">
+    <h1><i class="fas fa-lock"></i> Login</h1>
+    <p>Acesse o FactoryTrack com seu usuário e senha.</p>
 
-  <!-- HERO -->
-  <section class="hero">
-    <div class="container">
-      <div class="hero-content">
-        <div>
-          <h1>Monitore sua fábrica <span>em tempo real.</span></h1>
-          <p>FactoryTrack conecta operadores e supervisores. Registre ocorrências, acompanhe o status dos setores e receba alertas direto no WhatsApp.</p>
-          <div class="hero-buttons">
-            <a href="pages/painel.html" class="btn btn-primary btn-large">
-              <i class="fas fa-chart-bar"></i> Ver Painel de Status
-            </a>
-            <a href="pages/checklist.html" class="btn btn-outline btn-large">
-              <i class="fas fa-exclamation-triangle"></i> Registrar Ocorrência
-            </a>
-          </div>
-        </div>
-        <div class="hero-icon">
-          <i class="fas fa-industry"></i>
-        </div>
-      </div>
+    <div class="form-group">
+      <label>Nome</label>
+      <input id="nomeInput" type="text" placeholder="Seu nome" style="width:100%;" />
     </div>
-  </section>
-
-  <!-- STATS -->
-  <section class="stats">
-    <div class="container">
-      <div class="stats-grid">
-        <div class="stat-item">
-          <div class="stat-number" id="statSetores">-</div>
-          <div class="stat-label">Setores Monitorados</div>
-        </div>
-        <div class="stat-item">
-          <div class="stat-number" id="statMaquinas">-</div>
-          <div class="stat-label">Máquinas Cadastradas</div>
-        </div>
-        <div class="stat-item">
-          <div class="stat-number" id="statOcorrencias">-</div>
-          <div class="stat-label">Ocorrências Registradas</div>
-        </div>
-        <div class="stat-item">
-          <div class="stat-number" id="statPendentes">-</div>
-          <div class="stat-label">Pendentes</div>
-        </div>
-      </div>
+    <div class="form-group" style="margin-top:0.9rem">
+      <label>Senha</label>
+      <input id="senhaInput" type="password" placeholder="Sua senha" style="width:100%;" />
     </div>
-  </section>
 
-  <!-- HOW IT WORKS -->
-  <section class="how">
-    <div class="container">
-      <div class="section-title">
-        <h2>Como Funciona</h2>
-        <p>Três passos simples para manter sua fábrica sob controle</p>
-      </div>
-      <div class="how-grid">
-        <div class="how-card">
-          <div class="how-card-num">1</div>
-          <h3>Operador Registra</h3>
-          <p>Qualquer operador preenche um formulário rápido com o problema, setor, máquina e turno. Sem login, sem burocracia.</p>
-        </div>
-        <div class="how-card">
-          <div class="how-card-num">2</div>
-          <h3>Supervisor é Avisado</h3>
-          <p>O sistema gera um alerta automático direto no WhatsApp do supervisor com todos os detalhes da ocorrência.</p>
-        </div>
-        <div class="how-card">
-          <div class="how-card-num">3</div>
-          <h3>Problema Resolvido</h3>
-          <p>Ao resolver, o responsável marca como concluído e descreve o que foi feito. O histórico fica salvo automaticamente.</p>
-        </div>
-      </div>
+    <div class="login-actions">
+      <button class="btn btn-primary" onclick="fazerLogin()"><i class="fas fa-right-to-bracket"></i> Entrar</button>
+      <button class="btn btn-cancel" onclick="irParaRegistro()"><i class="fas fa-user-plus"></i> Criar demo</button>
     </div>
-  </section>
 
-  <!-- CTA -->
-  <section class="cta">
-    <div class="container">
-      <h2>Pronto para começar?</h2>
-      <p>Acesse o painel, registre ocorrências ou gerencie os cadastros da sua fábrica.</p>
-          <div class="cta-buttons">
-        <a href="pages/login.html" class="btn btn-outline btn-large" style="border-color:white;color:white">
-          <i class="fas fa-right-to-bracket"></i> Login
-        </a>
-        <a href="pages/painel.html" class="btn btn-primary btn-large">
-          <i class="fas fa-th-large"></i> Abrir Painel
-        </a>
-        <a href="pages/checklist.html" class="btn btn-outline btn-large" style="border-color:white;color:white">
-          <i class="fas fa-plus"></i> Nova Ocorrência
-        </a>
-        <a href="pages/historico.html" class="btn btn-outline btn-large" style="border-color:rgba(255,255,255,0.3);color:rgba(255,255,255,0.6)">
-          <i class="fas fa-history"></i> Ver Histórico
-        </a>
-      </div>
-    </div>
-  </section>
+    <div class="error" id="errorBox"></div>
 
+    <div class="user-badge" id="sessionInfo" style="display:none"></div>
+  </div>
 </main>
 
 <footer class="footer">
@@ -145,16 +97,7 @@
       <div class="footer-section">
         <h4>FactoryTrack</h4>
         <ul>
-          <li><a href="index.html">Início</a></li>
-          <li><a href="pages/painel.html">Painel de Status</a></li>
-        </ul>
-      </div>
-      <div class="footer-section">
-        <h4>Funcionalidades</h4>
-        <ul>
-          <li><a href="pages/checklist.html">Checklist</a></li>
-          <li><a href="pages/historico.html">Histórico</a></li>
-          <li><a href="pages/cadastros.html">Cadastros</a></li>
+          <li><a href="incio.html">Início</a></li>
         </ul>
       </div>
     </div>
@@ -165,24 +108,73 @@
   </div>
 </footer>
 
-<script src="js/data.js"></script>
-<script src="js/navigation.js"></script>
-<script src="js/rbac.js"></script>
+<script src="../js/auth.js"></script>
 <script>
-document.addEventListener('DOMContentLoaded', () => {
-    // Se estiver logado, redireciona para o painel
-    const sess = getSessao();
-    if (sess) {
-      window.location.href = 'pages/painel.html';
+  function redirecionar(path) {
+    window.location.href = path;
+  }
+
+  function setError(msg) {
+    const el = document.getElementById('errorBox');
+    el.textContent = msg;
+    el.style.display = 'block';
+  }
+
+  function fazerLogin() {
+    const nome = document.getElementById('nomeInput').value.trim();
+    const senha = document.getElementById('senhaInput').value;
+    if (!nome || !senha) {
+      setError('Informe nome e senha.');
       return;
     }
-    document.getElementById('statSetores').textContent = getSetores().length;
-    document.getElementById('statMaquinas').textContent = getMaquinas().length;
-    const oc = getOcorrencias();
-    document.getElementById('statOcorrencias').textContent = oc.length;
-    document.getElementById('statPendentes').textContent = oc.filter(o => o.status === 'Pendente').length;
+    const res = loginUsuario(nome, senha);
+    if (!res.ok) {
+      setError(res.msg || 'Login inválido.');
+      return;
+    }
+
+    const sess = getSessao();
+    document.getElementById('sessionInfo').style.display = 'block';
+    document.getElementById('sessionInfo').textContent = `Sessão ativa: ${sess.nome} (${cargoLabel(sess.cargo)})`;
+
+    // Redireciona para a página que a pessoa tentou acessar antes do login.
+    // (ft_next_url é setado no rbac.js quando não há sessão).
+    let next = null;
+    try { next = sessionStorage.getItem('ft_next_url'); } catch (e) {}
+    try { sessionStorage.removeItem('ft_next_url'); } catch (e) {}
+
+    if (next) {
+      window.location.href = next;
+      return;
+    }
+
+    redirecionar('Inicio.html');
+  }
+
+
+  // Cria usuários demo no localStorage, para você testar (opcional)
+  function irParaRegistro() {
+    // Se já tem usuários, não sobrescreve.
+    if (temUsuarios()) {
+      if (confirm('Já existem usuários cadastrados. Deseja ir ao login mesmo assim?')) redirecionar('../pages/login.html');
+      return;
+    }
+
+    registrarUsuario('operador', '123', 'operador');
+    registrarUsuario('gerente', '123', 'gerente');
+    registrarUsuario('chefe', '123', 'chefe_geral');
+    alert('Usuários demo criados no localStorage. Use: operador/123 ou gerente/123 ou chefe/123');
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const sess = getSessao();
+    if (sess) {
+      document.getElementById('sessionInfo').style.display = 'block';
+      document.getElementById('sessionInfo').textContent = `Sessão ativa: ${sess.nome} (${cargoLabel(sess.cargo)})`;
+      redirecionar('inicio.html');
+    }
   });
 </script>
-
 </body>
 </html>
+

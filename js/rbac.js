@@ -4,14 +4,22 @@
    - cargos: chefe_geral, gerente, operador
    ============================================ */
 
-function goBackOrLogin() {
-  // Volta para a página anterior quando possível; senão, vai para login.
+function setNextUrl() {
+  // Salva a URL atual (inclui querystring/hash) para redirecionar após login.
   try {
-    if (window.history.length > 1) {
-      window.history.back();
-      return;
-    }
+    const url = window.location.href;
+    sessionStorage.setItem('ft_next_url', url);
   } catch (e) {}
+}
+
+function clearNextUrl() {
+  try { sessionStorage.removeItem('ft_next_url'); } catch (e) {}
+}
+
+function goBackOrLogin() {
+  // Quando não estiver logado, sempre força login preservando a página destino.
+  // Isso evita frustração (principal/páginas protegidas abrindo e depois não voltando).
+  setNextUrl();
   window.location.href = '../pages/login.html';
 }
 
@@ -33,11 +41,20 @@ function requireRole(rolesAllowed) {
   const cargo = sess.cargo;
   if (!rolesAllowed.includes(cargo)) {
     alert('Acesso negado: permissões insuficientes.');
-    goBackOrLogin();
+    // Sem salvar next_url aqui: a pessoa está logada, apenas recebeu bloqueio por cargo.
+    // Volta para a tela anterior quando possível.
+    try {
+      if (window.history.length > 1) {
+        window.history.back();
+        return false;
+      }
+    } catch (e) {}
+    window.location.href = '../pages/painel.html';
     return false;
   }
   return true;
 }
+
 
 function requireSupervisor() {
   // Supervisor/chef/gerente

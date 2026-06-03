@@ -1,18 +1,18 @@
-# FactoryTrack 🏭
+# FactoryTrack 
 
 Sistema web de monitoramento de processos para indústrias de manufatura.  
 Desenvolvido com HTML, CSS e JavaScript puro — sem frameworks, sem instalação.
 
 ---
 
-## 📋 Sobre o Projeto
+##  Sobre o Projeto
 
 O FactoryTrack conecta operadores de chão de fábrica com supervisores em tempo real.  
 Quando um problema acontece, o operador registra a ocorrência pelo site e o supervisor recebe um alerta automático direto no WhatsApp — sem burocracia, sem papelada.
 
 ---
 
-## 🚀 Como Rodar
+##  Como Rodar
 
 1. Baixe ou clone o projeto
 2. Abra a pasta `factorytrack/` no VSCode
@@ -25,7 +25,7 @@ Quando um problema acontece, o operador registra a ocorrência pelo site e o sup
 
 ---
 
-## 📁 Estrutura de Pastas
+## Estrutura de Pastas
 
 ```
 factorytrack/
@@ -76,7 +76,7 @@ factorytrack/
 
 ---
 
-## 💾 Armazenamento de Dados
+##  Armazenamento de Dados
 
 O projeto usa o `localStorage` do navegador para simular um banco de dados.  
 Os dados são iniciados automaticamente com informações fictícias na primeira vez que o site é aberto.
@@ -93,14 +93,14 @@ Os dados são iniciados automaticamente com informações fictícias na primeira
 
 ---
 
-## 📱 Responsividade
+## Responsividade
 
 O site foi desenvolvido para funcionar em desktop, tablet e celular.  
 O menu de navegação vira um menu hamburguer em telas menores que 900px.
 
 ---
 
-## 🛠️ Tecnologias Utilizadas
+## Tecnologias Utilizadas
 
 - HTML5
 - CSS3 (variáveis CSS, Grid, Flexbox)
@@ -112,14 +112,14 @@ O menu de navegação vira um menu hamburguer em telas menores que 900px.
 
 ---
 
-## 👥 Equipe
+## Equipe
 
 Projeto desenvolvido como TCC do curso técnico.  
 **Membros:** Mauricio, Gabriel, Hugo Harley, Cauã Oliveira
 
 ---
 
-## 📄 Observações
+## Observações
 
 - O número de WhatsApp do supervisor está definido na variável `SUPERVISOR_WPP` dentro do arquivo `pages/ocorrencia.html`. Altere para o número real antes de apresentar.
 - Os dados fictícios iniciais podem ser editados diretamente no arquivo `js/data.js`.

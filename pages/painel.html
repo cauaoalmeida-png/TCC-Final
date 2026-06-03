@@ -73,6 +73,7 @@
       <ul class="nav-list">
         <li><a href="../index.html" class="nav-link">Início</a></li>
         <li><a href="painel.html" class="nav-link active">Painel de Status</a></li>
+        <li><a href="ocorrencia.html" class="nav-link">Registrar Ocorrencia</a></li>
         <li><a href="checklist.html" class="nav-link">Checklist</a></li>
         <li><a href="historico.html" class="nav-link">Histórico</a></li>
         <li><a href="estoque.html" class="nav-link">Estoque</a></li>
@@ -148,7 +149,10 @@
   // Acesso: operador visualiza, supervisor gerencia
   document.addEventListener('DOMContentLoaded', () => {
     if (!requireAuth()) return;
+    // Depois que validar sessão, limpa o destino salvo para evitar redirecionar novamente.
+    try { clearNextUrl && clearNextUrl(); } catch (e) {}
   });
+
   function getStatusMaquina(maquina) {
     const ocorrencias = getOcorrencias();
     const pendentes = ocorrencias.filter(o => o.maquina === maquina.nome && o.status === 'Pendente');
