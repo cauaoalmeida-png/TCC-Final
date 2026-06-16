@@ -172,19 +172,19 @@
   document.addEventListener('DOMContentLoaded', () => {
     const ok = requireSupervisor();
     if (!ok) {
-      // Evita acesso após alert
       document.body.innerHTML = '';
       goBackOrLogin();
       return;
     }
-    // Se passou na validação (logado), limpa o destino para não redirecionar novamente.
     try { clearNextUrl && clearNextUrl(); } catch (e) {}
-  });
+    
+    renderChecklist(); 
+    loadSetores(); // Agora carrega direto do MySQL!
+});
 
 const CHECKLIST_ITENS = [
   {
-    categoria: 'Estrutura e Pintura',
-    icone: 'fa-paint-roller',
+    categoria: 'Estrutura e Pintura', icone: 'fa-paint-roller',
     itens: [
       { id: 'c01', label: 'Riscos ou arranhões na pintura', grav: 'baixa', desc: 'Danos superficiais que não afetam o funcionamento' },
       { id: 'c02', label: 'Corrosão superficial (ferrugem leve)', grav: 'media', desc: 'Pode evoluir e afetar estrutura se não tratada' },
@@ -193,8 +193,7 @@ const CHECKLIST_ITENS = [
     ]
   },
   {
-    categoria: 'Sistema Elétrico',
-    icone: 'fa-bolt',
+    categoria: 'Sistema Elétrico', icone: 'fa-bolt',
     itens: [
       { id: 'c05', label: 'Lâmpadas indicadoras queimadas', grav: 'baixa', desc: 'Não afeta operação, apenas sinalização visual' },
       { id: 'c06', label: 'Cabo com isolamento desgastado', grav: 'alta', desc: 'Risco de curto-circuito e choque elétrico' },
@@ -203,8 +202,7 @@ const CHECKLIST_ITENS = [
     ]
   },
   {
-    categoria: 'Sistema Mecânico',
-    icone: 'fa-cogs',
+    categoria: 'Sistema Mecânico', icone: 'fa-cogs',
     itens: [
       { id: 'c09', label: 'Ruído incomum durante operação', grav: 'media', desc: 'Pode indicar desgaste em rolamentos ou engrenagens' },
       { id: 'c10', label: 'Vibração excessiva', grav: 'media', desc: 'Verificar fixação e balanceamento' },
@@ -213,8 +211,7 @@ const CHECKLIST_ITENS = [
     ]
   },
   {
-    categoria: 'Sinalização e Segurança',
-    icone: 'fa-shield-alt',
+    categoria: 'Sinalização e Segurança', icone: 'fa-shield-alt',
     itens: [
       { id: 'c13', label: 'Etiquetas de identificação apagadas', grav: 'baixa', desc: 'Requer reimpressão e recolocação' },
       { id: 'c14', label: 'Botão de emergência com funcionamento lento', grav: 'alta', desc: 'Deve responder imediatamente quando acionado' },
@@ -223,8 +220,7 @@ const CHECKLIST_ITENS = [
     ]
   },
   {
-    categoria: 'Lubrificação e Fluidos',
-    icone: 'fa-oil-can',
+    categoria: 'Lubrificação e Fluidos', icone: 'fa-oil-can',
     itens: [
       { id: 'c17', label: 'Nível de óleo abaixo do recomendado', grav: 'media', desc: 'Repor antes do próximo turno' },
       { id: 'c18', label: 'Vazamento de óleo ou graxa', grav: 'media', desc: 'Risco de contaminação e escorregamento no piso' },
@@ -234,7 +230,7 @@ const CHECKLIST_ITENS = [
   }
 ];
 
-const SUPERVISOR_WPP = '5571999990000';
+const SUPERVISOR_WPP = '71 98182-8080'; // Substitua pelo número real do supervisor
 
 function renderChecklist() {
   const container = document.getElementById('checklistContainer');
@@ -299,7 +295,39 @@ function updateSummary() {
   document.getElementById('sumCritica').textContent = critica;
 }
 
-function enviarChecklist() {
+// BUSCAR SETORES E MÁQUINAS DO BANCO DE DADOS
+async function loadSetores() {
+  try {
+      const resSetores = await fetch('http://localhost:3000/setores');
+      const setores = await resSetores.json();
+      
+      const resMaquinas = await fetch('http://localhost:3000/maquinas');
+      const maquinas = await resMaquinas.json();
+
+      const sel = document.getElementById('setorSelect');
+      setores.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s.nome_setor; opt.textContent = s.nome_setor;
+        sel.appendChild(opt);
+      });
+
+      sel.onchange = () => {
+        const msel = document.getElementById('maquinaSelect');
+        const maquinasFiltradas = maquinas.filter(m => m.setor_associado === sel.value);
+        msel.innerHTML = '<option value="">Selecione a máquina</option>';
+        maquinasFiltradas.forEach(m => {
+          const o = document.createElement('option');
+          o.value = m.nome_maquina; o.textContent = m.nome_maquina;
+          msel.appendChild(o);
+        });
+      };
+  } catch (erro) {
+      console.error("Erro ao carregar dados do banco:", erro);
+  }
+}
+
+// ENVIAR O CHECKLIST PARA O BANCO DE DADOS
+async function enviarChecklist() {
   const inspetor = document.getElementById('inspetorNome').value.trim();
   const setor = document.getElementById('setorSelect').value;
   const maquina = document.getElementById('maquinaSelect').value;
@@ -327,7 +355,6 @@ function enviarChecklist() {
   const criticos = itensMarcados.filter(i => i.gravidade === 'critica' || i.gravidade === 'alta');
 
   const registro = {
-    id: nextId(getOcorrencias()),
     setor, maquina,
     tipo: 'Checklist de Manutenção',
     turno, operador: inspetor,
@@ -338,26 +365,36 @@ function enviarChecklist() {
     resolucao: criticos.length === 0 ? 'Checklist sem itens críticos.' : ''
   };
 
-  const lista = getOcorrencias();
-  lista.push(registro);
-  saveOcorrencias(lista);
+  try {
+      const resposta = await fetch('http://localhost:3000/cadastrar-ocorrencia', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(registro)
+      });
 
-  document.getElementById('successMsg').classList.add('show');
+      if (resposta.status === 201) {
+          document.getElementById('successMsg').classList.add('show');
 
-  if (criticos.length > 0) {
-    const linhas = criticos.map(i => `• ${i.item} [${i.gravidade.toUpperCase()}]`).join('\n');
-    const msg = encodeURIComponent(
-      `⚠️ *CHECKLIST - FactoryTrack*\n\n` +
-      `📍 Setor: ${setor} | Máquina: ${maquina}\n` +
-      `👷 Inspetor: ${inspetor} (${turno})\n\n` +
-      `🔴 *Itens críticos detectados:*\n${linhas}\n\n` +
-      `Acesse o FactoryTrack para mais detalhes.`
-    );
-    document.getElementById('wppLink').href = `https://wa.me/${SUPERVISOR_WPP}?text=${msg}`;
-    document.getElementById('wppBox').classList.add('show');
+          if (criticos.length > 0) {
+            const linhas = criticos.map(i => `• ${i.item} [${i.gravidade.toUpperCase()}]`).join('\n');
+            const msg = encodeURIComponent(
+              `⚠️ *CHECKLIST - FactoryTrack*\n\n` +
+              `📍 Setor: ${setor} | Máquina: ${maquina}\n` +
+              `👷 Inspetor: ${inspetor} (${turno})\n\n` +
+              `🔴 *Itens críticos detectados:*\n${linhas}\n\n` +
+              `Acesse o FactoryTrack para mais detalhes.`
+            );
+            document.getElementById('wppLink').href = `https://wa.me/${SUPERVISOR_WPP}?text=${msg}`;
+            document.getElementById('wppBox').classList.add('show');
+          }
+
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+          alert("Erro ao salvar checklist no servidor.");
+      }
+  } catch (erro) {
+      alert("Erro de conexão com o banco de dados.");
   }
-
-  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function limparChecklist() {
@@ -372,27 +409,6 @@ function limparChecklist() {
   });
   updateSummary();
 }
-
-function loadSetores() {
-  const sel = document.getElementById('setorSelect');
-  getSetores().forEach(s => {
-    const opt = document.createElement('option');
-    opt.value = s.nome; opt.textContent = s.nome;
-    sel.appendChild(opt);
-  });
-  sel.onchange = () => {
-    const msel = document.getElementById('maquinaSelect');
-    const maquinas = getMaquinas().filter(m => m.setor === sel.value);
-    msel.innerHTML = '<option value="">Selecione a máquina</option>';
-    maquinas.forEach(m => {
-      const o = document.createElement('option');
-      o.value = m.nome; o.textContent = m.nome;
-      msel.appendChild(o);
-    });
-  };
-}
-
-document.addEventListener('DOMContentLoaded', () => { renderChecklist(); loadSetores(); });
 </script>
 </body>
 </html>

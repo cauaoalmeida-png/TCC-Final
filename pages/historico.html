@@ -237,15 +237,10 @@
 <script>
   document.addEventListener('DOMContentLoaded', () => {
     if (!requireAuth()) return;
-    // Se passou na validação (logado), limpa o destino para não redirecionar novamente.
     try { clearNextUrl && clearNextUrl(); } catch (e) {}
 
-
-    // Operador não pode resolver ocorrências/exportar
     const sess = getSessao();
     if (sess && sess.cargo === 'operador') {
-      // Desabilita botões de resolver e criação de checklist
-      // (pointerEvents impede clique e previne o comportamento inline onclick)
       document.querySelectorAll('button[onclick^="abrirModal"], a[href*="checklist.html?"]').forEach(el => {
         el.style.pointerEvents = 'none';
         el.style.opacity = '0.6';
@@ -253,7 +248,6 @@
         el.addEventListener('click', (e) => e.preventDefault());
       });
 
-      // Desabilita exportação
       const expBtn = document.querySelector('button[onclick="abrirExportacao()"]');
       if (expBtn) {
         expBtn.style.pointerEvents = 'none';
@@ -263,7 +257,9 @@
       }
     }
   });
+
   let resolvendoId = null;
+  let historicoAtual = []; // Variável global para armazenar dados do banco
 
   function tipoIcon(tipo) {
     const map = {
@@ -276,7 +272,7 @@
     return map[tipo] || 'fa-circle';
   }
 
-  const TEMPO_OCULTAR_MS = 10 * 60 * 1000; // 10 minutos
+  const TEMPO_OCULTAR_MS = 10 * 60 * 1000;
   let mostrarResolvidos = false;
   let timerInterval = null;
 
@@ -291,27 +287,33 @@
     return `${min}:${seg.toString().padStart(2,'0')}`;
   }
 
-  function renderHistorico() {
-    let todas = getOcorrencias();
+  // BUSCAR do Banco de Dados e Renderizar
+  async function renderHistorico() {
+    try {
+        const resposta = await fetch('http://localhost:3000/ocorrencias');
+        historicoAtual = await resposta.json();
+    } catch (erro) {
+        console.error('Erro ao buscar do servidor:', erro);
+        document.getElementById('historicoList').innerHTML = `<div class="empty-state">Erro ao carregar dados do servidor.</div>`;
+        return;
+    }
+
+    let todas = [...historicoAtual];
     const fSetor  = document.getElementById('filterSetor').value;
     const fTipo   = document.getElementById('filterTipo').value;
     const fStatus = document.getElementById('filterStatus').value;
     const fTurno  = document.getElementById('filterTurno').value;
 
-    // Separar pendentes e resolvidos
     let pendentes  = todas.filter(o => o.status === 'Pendente');
     let resolvidos = todas.filter(o => o.status === 'Resolvido');
 
-    // Resolvidos visíveis: dentro dos 10 minutos ou se o botão foi clicado
     const resolvidosVisiveis   = resolvidos.filter(o => tempoRestante(o.dataResolucao || o.data) > 0);
     const resolvidosOcultos    = resolvidos.filter(o => tempoRestante(o.dataResolucao || o.data) === 0);
 
-    // Aplicar filtros
     if (fSetor)  { pendentes = pendentes.filter(o => o.setor === fSetor); resolvidos = resolvidos.filter(o => o.setor === fSetor); }
     if (fTipo)   { pendentes = pendentes.filter(o => o.tipo  === fTipo);  resolvidos = resolvidos.filter(o => o.tipo  === fTipo);  }
     if (fTurno)  { pendentes = pendentes.filter(o => o.turno === fTurno); resolvidos = resolvidos.filter(o => o.turno === fTurno); }
 
-    // Montar lista principal (pendentes + recém-resolvidos ainda no timer)
     let listaVisivel = [
       ...pendentes,
       ...resolvidosVisiveis.filter(o =>
@@ -321,11 +323,9 @@
       )
     ].sort((a, b) => new Date(b.data) - new Date(a.data));
 
-    // Se filtro de status for Resolvido, mostrar só resolvidos
     if (fStatus === 'Resolvido') listaVisivel = resolvidos.sort((a,b) => new Date(b.data)-new Date(a.data));
     if (fStatus === 'Pendente')  listaVisivel = pendentes.sort((a,b) => new Date(b.data)-new Date(a.data));
 
-    // Summary
     document.getElementById('summaryBar').innerHTML = `
       <div class="summary-pill"><span class="num" style="color:var(--danger)">${todas.filter(o=>o.status==='Pendente').length}</span> Pendentes</div>
       <div class="summary-pill"><span class="num" style="color:var(--success)">${todas.filter(o=>o.status==='Resolvido').length}</span> Resolvidas</div>
@@ -346,7 +346,6 @@
       html = listaVisivel.map(o => renderCard(o)).join('');
     }
 
-    // Seção de resolvidos ocultos
     if (mostrarResolvidos && resolvidosOcultos.length) {
       const resolvidosFiltrados = resolvidosOcultos.filter(o =>
         (!fSetor  || o.setor  === fSetor)  &&
@@ -366,10 +365,8 @@
 
     container.innerHTML = html;
 
-    // Iniciar timer para atualizar os contadores na tela
     if (timerInterval) clearInterval(timerInterval);
     timerInterval = setInterval(() => {
-      // Atualizar timers visíveis
       resolvidosVisiveis.forEach(o => {
         const el = document.getElementById(`timer-${o.id}`);
         if (el) {
@@ -386,6 +383,9 @@
     const resto = tempoRestante(o.dataResolucao || o.data);
     const mostrandoTimer = !isPendente && resto > 0;
 
+    // Para evitar erro na formatação de data caso ela não passe pela função local
+    const dataFormatada = o.data ? new Date(o.data).toLocaleString('pt-BR') : '-';
+
     return `
       <div class="hist-card ${isPendente ? 'pendente' : 'resolvido'}">
         <div class="hist-card-header">
@@ -401,7 +401,7 @@
           </div>
         </div>
         <div class="hist-card-meta">
-          <span><i class="fas fa-calendar"></i> ${formatDate(o.data)}</span>
+          <span><i class="fas fa-calendar"></i> ${dataFormatada}</span>
           <span><i class="fas fa-user"></i> ${o.operador}</span>
           <span><i class="fas fa-clock"></i> Turno: ${o.turno}</span>
         </div>
@@ -435,38 +435,47 @@
     resolvendoId = null;
   }
 
-  function confirmarResolucao() {
+  // ATUALIZAR STATUS NO BANCO
+  async function confirmarResolucao() {
     const texto = document.getElementById('resolucaoInput').value.trim();
     if (!texto) { alert('Por favor, descreva o que foi feito.'); return; }
-    const lista = getOcorrencias();
-    const idx = lista.findIndex(o => o.id === resolvendoId);
-    if (idx !== -1) {
-      lista[idx].status = 'Resolvido';
-      lista[idx].resolucao = texto;
-      lista[idx].dataResolucao = new Date().toISOString(); // marca hora da resolução
-      saveOcorrencias(lista);
+    
+    const dataAtual = new Date().toISOString();
+
+    try {
+        await fetch(`http://localhost:3000/resolver-ocorrencia/${resolvendoId}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ resolucao: texto, dataResolucao: dataAtual })
+        });
+        fecharModal();
+        renderHistorico(); // Recarrega da base de dados
+    } catch (erro) {
+        alert('Erro ao comunicar com o servidor.');
     }
-    fecharModal();
-    renderHistorico();
   }
 
-  function initFiltros() {
-    const sel = document.getElementById('filterSetor');
-    getSetores().forEach(s => {
-      const opt = document.createElement('option');
-      opt.value = s.nome; opt.textContent = s.nome;
-      sel.appendChild(opt);
-    });
+  // ALIMENTAR O FILTRO COM OS SETORES DO BANCO
+  async function initFiltros() {
+    try {
+        const resposta = await fetch('http://localhost:3000/setores');
+        const setores = await resposta.json();
+        const sel = document.getElementById('filterSetor');
+        setores.forEach(s => {
+            const opt = document.createElement('option');
+            opt.value = s.nome_setor; opt.textContent = s.nome_setor;
+            sel.appendChild(opt);
+        });
+    } catch (erro) {
+        console.error("Erro ao carregar os filtros de setor.");
+    }
   }
 
   document.addEventListener('DOMContentLoaded', () => { initFiltros(); renderHistorico(); });
-</script>
-</body>
-</html>
-<!-- EXPORTACAO EXCEL INJECT -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>
-// Modal de exportação
+
+// ==========================================
+// EXPORTAÇÃO AVANÇADA (BUSCANDO DO BANCO)
+// ==========================================
 function abrirExportacao() {
   const modal = document.createElement('div');
   modal.id = 'exportModal';
@@ -492,7 +501,7 @@ function abrirExportacao() {
         </label>
       </div>
       <div style="display:flex;gap:0.8rem">
-        <button onclick="confirmarExportacao()" class="btn btn-success" style="flex:1;justify-content:center">
+        <button onclick="confirmarExportacao()" class="btn btn-success" id="btnExportar" style="flex:1;justify-content:center">
           <i class="fas fa-download"></i> Exportar
         </button>
         <button onclick="document.getElementById('exportModal').remove()" class="btn btn-cancel">
@@ -503,53 +512,74 @@ function abrirExportacao() {
   document.body.appendChild(modal);
 }
 
-function confirmarExportacao() {
+async function confirmarExportacao() {
   const expOc  = document.getElementById('expOcorrencias').checked;
   const expEst = document.getElementById('expEstoque').checked;
   const expCad = document.getElementById('expCadastros').checked;
 
   if (!expOc && !expEst && !expCad) { alert('Selecione pelo menos uma opção.'); return; }
 
-  const wb = XLSX.utils.book_new();
+  const btn = document.getElementById('btnExportar');
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Gerando...';
+  btn.style.pointerEvents = 'none';
 
-  if (expOc) {
-    const oc = getOcorrencias().map(o => ({
-      'ID': o.id,
-      'Data': formatDate(o.data),
-      'Setor': o.setor,
-      'Máquina': o.maquina,
-      'Tipo': o.tipo,
-      'Operador': o.operador,
-      'Turno': o.turno,
-      'Descrição': o.descricao,
-      'Status': o.status,
-      'Resolução': o.resolucao || '-'
-    }));
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(oc), 'Ocorrências');
+  try {
+      const wb = XLSX.utils.book_new();
+
+      if (expOc) {
+        const resOc = await fetch('http://localhost:3000/ocorrencias');
+        const ocorrencias = await resOc.json();
+        const ocPlanilha = ocorrencias.map(o => ({
+          'ID': o.id,
+          'Data': o.data ? new Date(o.data).toLocaleString('pt-BR') : '-',
+          'Setor': o.setor,
+          'Máquina': o.maquina,
+          'Tipo': o.tipo,
+          'Operador': o.operador,
+          'Turno': o.turno,
+          'Descrição': o.descricao,
+          'Status': o.status,
+          'Resolução': o.resolucao || '-'
+        }));
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(ocPlanilha), 'Ocorrências');
+      }
+
+      if (expEst) {
+        const resPecas = await fetch('http://localhost:3000/pecas');
+        const pecas = await resPecas.json();
+        const pecasPlanilha = pecas.map(p => ({
+          'ID': p.id,
+          'Peça': p.nome,
+          'Categoria': p.categoria,
+          'Quantidade Atual': p.qtd,
+          'Estoque Mínimo': p.min,
+          'Unidade': p.unidade,
+          'Status': p.qtd <= p.min ? 'ABAIXO DO MÍNIMO' : 'OK'
+        }));
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(pecasPlanilha), 'Estoque');
+      }
+
+      if (expCad) {
+        const resSetores = await fetch('http://localhost:3000/setores');
+        const setores = await resSetores.json();
+        const resMaquinas = await fetch('http://localhost:3000/maquinas');
+        const maquinas = await resMaquinas.json();
+
+        const setoresPlanilha = setores.map(s => ({ 'ID': s.id, 'Setor': s.nome_setor, 'Responsável': s.responsavel }));
+        const maquinasPlanilha = maquinas.map(m => ({ 'ID': m.id, 'Máquina': m.nome_maquina, 'Setor': m.setor_associado, 'Série': m.numero_serie || '-' }));
+        
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(setoresPlanilha), 'Setores');
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(maquinasPlanilha), 'Máquinas');
+      }
+
+      const dataStr = new Date().toLocaleDateString('pt-BR').replace(/\//g, '-');
+      XLSX.writeFile(wb, `FactoryTrack_${dataStr}.xlsx`);
+      document.getElementById('exportModal').remove();
+
+  } catch (error) {
+      alert("Erro ao buscar dados do servidor para a exportação!");
+      btn.innerHTML = '<i class="fas fa-download"></i> Exportar';
+      btn.style.pointerEvents = 'auto';
   }
-
-  if (expEst) {
-    const pecas = JSON.parse(localStorage.getItem('ft_pecas') || '[]').map(p => ({
-      'ID': p.id,
-      'Peça': p.nome,
-      'Categoria': p.categoria,
-      'Quantidade Atual': p.qtd,
-      'Estoque Mínimo': p.min,
-      'Unidade': p.unidade,
-      'Status': p.qtd <= p.min ? 'ABAIXO DO MÍNIMO' : 'OK'
-    }));
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(pecas), 'Estoque');
-  }
-
-  if (expCad) {
-    const setores = getSetores().map(s => ({ 'ID': s.id, 'Setor': s.nome, 'Responsável': s.responsavel }));
-    const maquinas = getMaquinas().map(m => ({ 'ID': m.id, 'Máquina': m.nome, 'Setor': m.setor, 'Série': m.serie || '-' }));
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(setores), 'Setores');
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(maquinas), 'Máquinas');
-  }
-
-  const data = new Date().toLocaleDateString('pt-BR').replace(/\//g, '-');
-  XLSX.writeFile(wb, `FactoryTrack_${data}.xlsx`);
-  document.getElementById('exportModal').remove();
 }
 </script>

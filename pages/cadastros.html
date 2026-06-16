@@ -124,7 +124,7 @@
             </div>
             <div class="form-group">
               <label>Número de Série</label>
-              <input type="text" id="maqSerie" placeholder="Ex: TRN-008 (opcional)">
+              <input type="text" id="maqSerie" placeholder="Ex: TRN-008">
             </div>
             <button class="btn btn-primary" onclick="addMaquina()">
               <i class="fas fa-plus"></i> Adicionar Máquina
@@ -229,35 +229,93 @@
     `).join('');
   }
 
-  function addSetor() {
+  // --- FUNÇÃO DE SETOR ATUALIZADA ---
+async function addSetor() {
     const nome = document.getElementById('setorNome').value.trim();
     const resp = document.getElementById('setorResp').value.trim();
+
     if (!nome || !resp) { alert('Preencha nome e responsável.'); return; }
-    const lista = getSetores();
-    lista.push({ id: nextId(lista), nome, responsavel: resp });
-    saveSetores(lista);
-    window.dispatchEvent(new Event('factorytrack:storage'));
 
-    document.getElementById('setorNome').value = '';
-    document.getElementById('setorResp').value = '';
-    renderSetores();
-    renderMaquinas();
-  }
+    // 1. Empacotando os dados para o seu Servidor Node.js
+    const dadosSetor = {
+        nome_setor: nome,
+        responsavel: resp
+    };
 
-  function addMaquina() {
+    try {
+        // 2. O Motoboy (fetch) enviando para o Banco de Dados
+        const resposta = await fetch('http://localhost:3000/cadastrar-setor', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(dadosSetor)
+        });
+
+        // 3. Se o banco salvou com sucesso, executa a sua lógica visual
+        if (resposta.status === 201) {
+            const lista = getSetores();
+            lista.push({ id: nextId(lista), nome, responsavel: resp });
+            saveSetores(lista);
+            window.dispatchEvent(new Event('factorytrack:storage'));
+
+            document.getElementById('setorNome').value = '';
+            document.getElementById('setorResp').value = '';
+            renderSetores();
+            renderMaquinas();
+
+            alert('Setor salvo no Banco de Dados com sucesso!');
+        } else {
+            alert('Erro ao salvar setor no banco de dados.');
+        }
+    } catch (erro) {
+        console.error('Erro na comunicação com o servidor:', erro);
+        alert('Erro de conexão. O servidor Node.js está rodando?');
+    }
+}
+
+// --- FUNÇÃO DE MÁQUINA ATUALIZADA ---
+async function addMaquina() {
     const nome = document.getElementById('maqNome').value.trim();
     const setor = document.getElementById('maqSetor').value;
     const serie = document.getElementById('maqSerie').value.trim();
-    if (!nome || !setor) { alert('Preencha nome e setor.'); return; }
-    const lista = getMaquinas();
-    lista.push({ id: nextId(lista), nome, setor, serie });
-    saveMaquinas(lista);
-    window.dispatchEvent(new Event('factorytrack:storage'));
 
-    document.getElementById('maqNome').value = '';
-    document.getElementById('maqSerie').value = '';
-    renderMaquinas();
-  }
+    if (!nome || !setor) { alert('Preencha nome e setor.'); return; }
+
+    // 1. Empacotando os dados para o seu Servidor Node.js
+    const dadosMaquina = {
+        nome_maquina: nome,
+        setor_associado: setor,
+        numero_serie: serie
+    };
+
+    try {
+        // 2. O Motoboy (fetch) enviando para o Banco de Dados
+        const resposta = await fetch('http://localhost:3000/cadastrar-maquina', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(dadosMaquina)
+        });
+
+        // 3. Se o banco salvou com sucesso, executa a sua lógica visual
+        if (resposta.status === 201) {
+            const lista = getMaquinas();
+            lista.push({ id: nextId(lista), nome, setor, serie });
+            saveMaquinas(lista);
+            window.dispatchEvent(new Event('factorytrack:storage'));
+
+            document.getElementById('maqNome').value = '';
+            document.getElementById('maqSetor').value = '';
+            document.getElementById('maqSerie').value = '';
+            renderMaquinas();
+
+            alert('Máquina salva no Banco de Dados com sucesso!');
+        } else {
+            alert('Erro ao salvar máquina no banco de dados.');
+        }
+    } catch (erro) {
+        console.error('Erro na comunicação com o servidor:', erro);
+        alert('Erro de conexão. O servidor Node.js está rodando?');
+    }
+}
 
   function deleteSetor(id) {
     if (!confirm('Excluir este setor?')) return;

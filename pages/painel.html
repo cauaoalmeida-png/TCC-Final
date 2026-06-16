@@ -168,20 +168,51 @@
     return todas.sort((a, b) => new Date(b.data) - new Date(a.data))[0];
   }
 
-  function renderPainel() {
-    const setores = getSetores();
-    const maquinas = getMaquinas();
+  // Substitua a sua função renderPainel atual por esta versão atualizada:
+async function renderPainel() {
+    let setores = [];
+    let maquinas = [];
+
+    try {
+        // 1. Buscando os dados oficiais do MySQL (Servidor) via rotas GET
+        const respostaSetores = await fetch('http://localhost:3000/setores');
+        const dadosSetores = await respostaSetores.json();
+
+        const respostaMaquinas = await fetch('http://localhost:3000/maquinas');
+        const dadosMaquinas = await respostaMaquinas.json();
+
+        // 2. Traduzindo os nomes do banco (ex: nome_setor) para o que o seu visual já espera (nome)
+        setores = dadosSetores.map(s => ({
+            id: s.id,
+            nome: s.nome_setor,
+            responsavel: s.responsavel
+        }));
+
+        maquinas = dadosMaquinas.map(m => ({
+            id: m.id,
+            nome: m.nome_maquina,
+            setor: m.setor_associado,
+            serie: m.numero_serie
+        }));
+
+    } catch (erro) {
+        console.error('Erro ao buscar dados do servidor:', erro);
+        document.getElementById('painelGrid').innerHTML = '<div class="empty-state">Erro ao carregar dados do servidor. O node server.js está rodando?</div>';
+        return;
+    }
+
+    // --- DAQUI PARA BAIXO O SEU LÓGICA VISUAL CONTINUA EXATAMENTE IGUAL ---
     const filterSetor = document.getElementById('filterSetor').value;
     const filterStatus = document.getElementById('filterStatus').value;
 
-    // Sempre recarrega o filtro de setor com dados atualizados do localStorage
+    // Sempre recarrega o filtro de setor com dados atualizados do banco
     const sel = document.getElementById('filterSetor');
     const valorAtual = sel.value;
     sel.innerHTML = '<option value="">Todos os Setores</option>';
     setores.forEach(s => {
-      const opt = document.createElement('option');
-      opt.value = s.nome; opt.textContent = s.nome;
-      sel.appendChild(opt);
+        const opt = document.createElement('option');
+        opt.value = s.nome; opt.textContent = s.nome;
+        sel.appendChild(opt);
     });
     sel.value = valorAtual;
 
@@ -191,51 +222,52 @@
     const setoresFiltrados = filterSetor ? setores.filter(s => s.nome === filterSetor) : setores;
 
     setoresFiltrados.forEach(setor => {
-      let maquinasSetor = maquinas.filter(m => m.setor === setor.nome);
+        let maquinasSetor = maquinas.filter(m => m.setor === setor.nome);
 
-      if (filterStatus) {
-        maquinasSetor = maquinasSetor.filter(m => getStatusMaquina(m).status === filterStatus);
-      }
+        if (filterStatus) {
+            maquinasSetor = maquinasSetor.filter(m => getStatusMaquina(m).status === filterStatus);
+        }
 
-      if (!maquinasSetor.length) return;
+        if (!maquinasSetor.length) return;
 
-      html += `<div class="setor-title"><h2><i class="fas fa-cogs"></i> ${setor.nome} — Resp: ${setor.responsavel}</h2></div>`;
+        html += `<div class="setor-title"><h2><i class="fas fa-cogs"></i> ${setor.nome} <span style="font-size:0.9rem; color:#64748b; font-weight:normal; margin-left:10px;">Resp: ${setor.responsavel}</span></h2></div>`;
 
-      maquinasSetor.forEach(maq => {
-        const st = getStatusMaquina(maq);
-        const ultima = getUltimaOcorrencia(maq);
-        html += `
-          <div class="painel-card">
-            <div class="painel-card-top">
-              <div>
-                <h3>${maq.nome}</h3>
-                <p>Série: ${maq.serie || 'N/A'} | Setor: ${maq.setor}</p>
-                ${ultima ? `<p class="last-update">Última ocorrência: ${formatDate(ultima.data)}</p>` : '<p class="last-update">Sem ocorrências registradas</p>'}
-              </div>
-              <i class="fas ${st.icone}" style="font-size:1.6rem;color:${st.cor === 'green' ? '#22c55e' : st.cor === 'yellow' ? '#f59e0b' : '#ef4444'}"></i>
+        maquinasSetor.forEach(maq => {
+            const st = getStatusMaquina(maq);
+            const ultima = getUltimaOcorrencia(maq); // Assume que esta função ainda vai ler do localStorage ou será adaptada depois
+            html += `
+            <div class="painel-card">
+                <div class="painel-card-top">
+                    <div>
+                        <h3>${maq.nome}</h3>
+                        <p>Série: ${maq.serie || 'N/A'} | Setor: ${maq.setor}</p>
+                        ${ultima ? `<p class="last-update">Última ocorrência: ${formatDate(ultima.data)}</p>` : `<p class="last-update">Sem ocorrências registradas</p>`}
+                    </div>
+                    <i class="fas ${st.icone}" style="font-size:1.8rem;color:${st.cor === 'green' ? '#22c55e' : st.cor === 'yellow' ? '#f59e0b' : '#ef4444'}"></i>
+                </div>
+                <div class="painel-card-status ${st.cor}">
+                    <span class="status-dot ${st.cor}"></span>
+                    ${st.status}
+                </div>
+                <div class="painel-card-footer">
+                    <a href="ocorrencia.html?setor=${encodeURIComponent(maq.setor)}&maquina=${encodeURIComponent(maq.nome)}" class="btn btn-primary btn-sm">
+                        <i class="fas fa-plus"></i> Registrar Ocorrência
+                    </a>
+                    <a href="historico.html?maquina=${encodeURIComponent(maq.nome)}" class="btn btn-sm" style="background:#f1f5f9;color:#475569">
+                        <i class="fas fa-history"></i> Histórico
+                    </a>
+                </div>
             </div>
-            <div class="painel-card-status ${st.cor}">
-              <span class="status-dot ${st.cor}"></span>
-              ${st.status}
-            </div>
-            <div class="painel-card-footer">
-              <a href="ocorrencia.html?setor=${encodeURIComponent(maq.setor)}&maquina=${encodeURIComponent(maq.nome)}" class="btn btn-primary btn-sm">
-                <i class="fas fa-plus"></i> Registrar Ocorrência
-              </a>
-              <a href="historico.html?maquina=${encodeURIComponent(maq.nome)}" class="btn btn-sm" style="background:#f1f5f9;color:#475569">
-                <i class="fas fa-history"></i> Histórico
-              </a>
-            </div>
-          </div>`;
-      });
+            `;
+        });
     });
 
     if (!html) {
-      html = `<div class="empty-state"><i class="fas fa-search"></i><p>Nenhum resultado para os filtros selecionados.</p></div>`;
+        html = `<div class="empty-state"><i class="fas fa-search"></i><p>Nenhum resultado para os filtros selecionados.</p></div>`;
     }
 
     grid.innerHTML = html;
-  }
+}
 
   document.addEventListener('DOMContentLoaded', renderPainel);
 
